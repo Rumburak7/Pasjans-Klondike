@@ -83,7 +83,7 @@ body.felt-red{--f1:#9a2f3a;--f2:#651a24;--f3:#3a0d14}
     <div class="info"><span>Zeit <b id="iTime">0:00</b></span><span>Züge <b id="iMoves">0</b></span><span>Punkte <b id="iScore">0</b></span></div>
   </div>
   <canvas id="fx" width="1400" height="880"></canvas>
-  <div id="sig">autor Adam Bryks 2026 · v1.03</div>
+  <div id="sig">autor Adam Bryks 2026 · v1.04</div>
 </div></div>
 <div id="msg"></div>
 <div id="toast"></div>
@@ -223,7 +223,7 @@ function startTimer(){ if(started) return; started=true; stats.played++; lsSet('
 setInterval(()=>{ if(started&&!won&&document.visibilityState==='visible'&&!$('msg').style.display.includes('block')){ time++; if(time%10===0 && !won) score=Math.max(0,score-2); updInfo(); if(time%5===0) save(); } },1000);
 
 // ---------- zasady ----------
-function canTab(c,i){ const p=tab[i]; if(!p.length) return c.r===13; const t=p[p.length-1]; return t.up && red(t)!==red(c) && t.r===c.r+1; }
+function canTab(c,i){ const p=tab[i]; if(!p.length) return true; /* wolne miejsce: dowolna karta */ const t=p[p.length-1]; return t.up && red(t)!==red(c) && t.r===c.r+1; }
 function canFound(c,i){ const p=found[i]; if(!p.length) return c.r===1 && c.s===i; const t=p[p.length-1]; return t.s===c.s && t.r===c.r-1; }
 function foundFor(c){ for(let i=0;i<4;i++) if(canFound(c,i)) return i; return -1; }
 
@@ -258,7 +258,7 @@ function smartMove(c){ // dwuklik: najpierw do fundamentu, potem na najlepszą k
   if(autoToFound(c)) return true;
   const pl=pileOf(c); if(!pl||pl.k==='stock'||!c.up) return false;
   const list=pl.p.slice(pl.p.indexOf(c));
-  for(let i=0;i<7;i++){ if(pl.k==='tab'&&pl.i===i) continue; if(canTab(c,i) && !(c.r===13&&pl.k==='tab'&&pl.p.indexOf(c)===0)){ moveCards(list,pl,'tab',i); return true; } }
+  for(const empty of [false,true]) for(let i=0;i<7;i++){ if(pl.k==='tab'&&pl.i===i) continue; if(!tab[i].length!==empty) continue; if(canTab(c,i) && !(empty&&pl.k==='tab'&&pl.p.indexOf(c)===0)){ moveCards(list,pl,'tab',i); return true; } }
   return false;
 }
 function autoAllFound(){ let moved=true, any=false; while(moved){ moved=false; for(const p of [waste,...tab]){ const c=p[p.length-1]; if(c&&c.up&&autoToFound(c)){ moved=true; any=true; } } } return any; }
@@ -286,8 +286,8 @@ function findHint(){
   for(const o of tops){ const f=foundFor(o.c); if(f>=0) return {from:[o.c],to:foundSlots[f],toCard:found[f][found[f].length-1]}; }
   // ruchy w tableau, które odkrywają kartę albo przenoszą króla na puste miejsce
   for(let i=0;i<7;i++){ const p=tab[i]; const fi=p.findIndex(c=>c.up); if(fi<0) continue; const c=p[fi];
-    for(let j=0;j<7;j++){ if(j===i||!canTab(c,j)) continue; if(c.r===13 && fi===0) continue; return {from:p.slice(fi),to:tab[j].length?null:tabSlots[j],toCard:tab[j][tab[j].length-1]}; } }
-  const w=waste[waste.length-1]; if(w) for(let j=0;j<7;j++) if(canTab(w,j)) return {from:[w],to:tab[j].length?null:tabSlots[j],toCard:tab[j][tab[j].length-1]};
+    for(let j=0;j<7;j++){ if(j===i||!canTab(c,j)) continue; if(fi===0 && !tab[j].length) continue; return {from:p.slice(fi),to:tab[j].length?null:tabSlots[j],toCard:tab[j][tab[j].length-1]}; } }
+  const w=waste[waste.length-1]; if(w) for(let j=0;j<7;j++) if(canTab(w,j) && (tab[j].length||w.r===13)) return {from:[w],to:tab[j].length?null:tabSlots[j],toCard:tab[j][tab[j].length-1]};
   if(stock.length||waste.length) return {stock:true};
   return null;
 }
