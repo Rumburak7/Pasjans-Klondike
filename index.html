@@ -50,6 +50,18 @@ body.felt-red{--f1:#9a2f3a;--f2:#651a24;--f3:#3a0d14}
 .opt{display:flex;gap:8px;justify-content:center;margin:8px 0}
 .opt .btn.on{background:#c99a2e;color:#1c1200;border-color:#ffe08a}
 #fx{position:absolute;left:0;top:0;width:1400px;height:880px;z-index:8000;display:none;cursor:pointer}
+.mgrid{display:grid;grid-template-columns:repeat(4,200px);gap:8px;margin:12px 0 4px}
+.md{position:relative;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 8px 10px;text-align:center;opacity:.55}
+.md span{display:block;font-size:30px;filter:grayscale(1) brightness(.6)}
+.md b{display:block;font-size:14px;color:#ddd}
+.md i{display:block;font-style:normal;font-size:12px;color:#aaa;line-height:1.25;margin-top:2px}
+.md em{display:block;font-style:normal;font-size:11px;color:#ffe08a;margin-top:3px}
+.md.got{opacity:1;background:linear-gradient(180deg,rgba(201,154,46,.35),rgba(201,154,46,.1));border-color:#e0b850;box-shadow:0 0 10px rgba(255,210,90,.25)}
+.md.got span{filter:none}.md.got b{color:#ffe08a}.md.got i{color:#eee}
+.newm{margin-top:12px;padding:10px;border:1px solid #e0b850;border-radius:12px;background:rgba(201,154,46,.15);animation:pop .5s}
+.newm p{color:#ffe08a;font-weight:700;font-size:18px;margin:0 0 6px}
+.nm{display:flex;align-items:center;gap:10px;justify-content:center;margin:4px 0}
+.nm span{font-size:28px}.nm b{color:#fff}.nm i{font-style:normal;font-size:13px;opacity:.8}
 #toast{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:9px 18px;border-radius:10px;font-size:16px;opacity:0;transition:opacity .3s;z-index:9500;pointer-events:none}
 </style>
 </head>
@@ -66,11 +78,12 @@ body.felt-red{--f1:#9a2f3a;--f2:#651a24;--f3:#3a0d14}
     <button class="btn" id="bAuto" title="Automatisch beenden" style="display:none">✓ Fertigstellen</button>
     <button class="btn" id="bOpt">⚙ Einstellungen</button>
     <button class="btn" id="bStats">📊 Statistik</button>
+    <button class="btn" id="bMed">🏅 Medaillen</button>
     <button class="btn" id="bFull" title="Vollbild (F)">⛶</button>
     <div class="info"><span>Zeit <b id="iTime">0:00</b></span><span>Züge <b id="iMoves">0</b></span><span>Punkte <b id="iScore">0</b></span></div>
   </div>
   <canvas id="fx" width="1400" height="880"></canvas>
-  <div id="sig">autor Adam Bryks 2026 · v1.02</div>
+  <div id="sig">autor Adam Bryks 2026 · v1.03</div>
 </div></div>
 <div id="msg"></div>
 <div id="toast"></div>
@@ -102,6 +115,38 @@ function lsGet(k,d){ try{ const v=localStorage.getItem(LS+k); return v==null?d:J
 function lsSet(k,v){ try{ localStorage.setItem(LS+k,JSON.stringify(v)); }catch(e){} }
 const opt=Object.assign({draw:1,felt:'green',sound:true},lsGet('opt',{}));
 const stats=Object.assign({played:0,won:0,bestTime:0,bestScore:0,streak:0,bestStreak:0},lsGet('stats',{}));
+// ---------- medale ----------
+const medals=lsGet('medals',{}); const mstat=Object.assign({wins:stats.won,wins3:0},lsGet('mstat',{}));
+let gUndo=false, gHint=false;
+const MEDALS=[
+ ['w1','🥉','Erster Sieg','Gewinne dein erstes Spiel',w=>w.wins>=1],
+ ['w10','🥈','Zehn Siege','Gewinne 10 Spiele',w=>w.wins>=10],
+ ['w25','🥇','25 Siege','Gewinne 25 Spiele',w=>w.wins>=25],
+ ['w50','🏅','50 Siege','Gewinne 50 Spiele',w=>w.wins>=50],
+ ['w100','👑','100 Siege','Gewinne 100 Spiele',w=>w.wins>=100],
+ ['t5','⏱️','Flott','Gewinne in weniger als 5 Minuten',w=>w.time<300],
+ ['t3','⚡','Blitzschnell','Gewinne in weniger als 3 Minuten',w=>w.time<180],
+ ['t2','🚀','Rakete','Gewinne in weniger als 2 Minuten',w=>w.time<120],
+ ['nu','🎯','Ohne Rückgängig','Gewinne, ohne Rückgängig zu benutzen',w=>!w.undo],
+ ['nh','🧠','Ganz allein','Gewinne, ohne einen Tipp zu benutzen',w=>!w.hint],
+ ['pf','💎','Perfekt','Gewinne ohne Rückgängig und ohne Tipp',w=>!w.undo&&!w.hint],
+ ['m100','👣','Sparsam','Gewinne mit weniger als 100 Zügen',w=>w.moves<100],
+ ['s3','🔥','Drei in Folge','Gewinne 3 Spiele hintereinander',w=>w.streak>=3],
+ ['s5','☄️','Fünf in Folge','Gewinne 5 Spiele hintereinander',w=>w.streak>=5],
+ ['s10','🌟','Zehn in Folge','Gewinne 10 Spiele hintereinander',w=>w.streak>=10],
+ ['d3','🃏','Drei-Karten-Sieg','Gewinne mit „3 Karten ziehen“',w=>w.draw===3],
+ ['d310','🎴','Drei-Karten-Profi','Gewinne 10 Spiele mit „3 Karten ziehen“',w=>w.wins3>=10],
+ ['sc','💰','Punktejäger','Erreiche 5000 Punkte in einem Spiel',w=>w.score>=5000],
+ ['nt','🌙','Nachteule','Gewinne zwischen 22 und 5 Uhr',w=>w.hour>=22||w.hour<5],
+ ['mo','🌅','Frühaufsteher','Gewinne zwischen 5 und 8 Uhr',w=>w.hour>=5&&w.hour<8],
+];
+function checkMedals(){
+  mstat.wins++; if(curDraw===3) mstat.wins3++; lsSet('mstat',mstat);
+  const w={wins:mstat.wins,wins3:mstat.wins3,time,moves,score,streak:stats.streak,undo:gUndo,hint:gHint,draw:curDraw,hour:new Date().getHours()};
+  const nw=[]; const d=new Date(); const ds=`${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`;
+  for(const m of MEDALS){ if(!medals[m[0]] && m[4](w)){ medals[m[0]]=ds; nw.push(m); } }
+  lsSet('medals',medals); return nw;
+}
 document.body.className='felt-'+opt.felt;
 
 // ---------- dźwięk ----------
@@ -135,7 +180,7 @@ function pileOf(c){ if(stock.includes(c)) return {k:'stock',p:stock}; if(waste.i
   for(let i=0;i<4;i++) if(found[i].includes(c)) return {k:'found',i,p:found[i]}; for(let i=0;i<7;i++) if(tab[i].includes(c)) return {k:'tab',i,p:tab[i]}; return null; }
 function snapshot(){ const m=p=>p.map(c=>[c.id,c.up]); return {stock:m(stock),waste:m(waste),found:found.map(m),tab:tab.map(m),moves,score,passes}; }
 function restore(st){ const m=a=>a.map(([id,up])=>{ const c=cards[id]; c.up=up; return c; }); stock=m(st.stock); waste=m(st.waste); found=st.found.map(m); tab=st.tab.map(m); moves=st.moves; score=st.score; passes=st.passes||0; cards.forEach(face); layout(); updInfo(); }
-function save(){ if(won) { lsSet('game',null); return; } lsSet('game',{st:snapshot(),time,draw:opt.draw,started}); }
+function save(){ if(won) { lsSet('game',null); return; } lsSet('game',{st:snapshot(),time,draw:opt.draw,started,gUndo,gHint}); }
 function pushHist(){ history.push(snapshot()); if(history.length>200) history.shift(); $('bUndo').disabled=false; }
 
 // ---------- rozkład kart na stole ----------
@@ -166,7 +211,7 @@ function updInfo(){ $('iMoves').textContent=moves; $('iScore').textContent=score
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function newGame(countLoss=true){
   if(countLoss && started && !won){ stats.played++; stats.streak=0; lsSet('stats',stats); }
-  hideMsg(); stopFx(); won=false; started=false; moves=0; score=0; time=0; passes=0; history=[];
+  hideMsg(); stopFx(); lastBonus=null; gUndo=false; gHint=false; won=false; started=false; moves=0; score=0; time=0; passes=0; history=[];
   const deck=shuffle(cards.slice()); deck.forEach(c=>{ c.up=false; face(c); });
   stock=deck; waste=[]; found=[[],[],[],[]]; tab=[[],[],[],[],[],[],[]];
   layout(); updInfo(); snd.shuffle();
@@ -223,12 +268,14 @@ function autoFinish(){
   const stepf=()=>{ for(let r=1;r<=13;r++){ for(const p of tab){ const c=p[p.length-1]; if(c&&c.r===r&&foundFor(c)>=0){ autoToFound(c); if(!won) setTimeout(stepf,90); return; } } } };
   stepf();
 }
+let newMedals=[];
 function checkWin(){
   if(found.every(f=>f.length===13) && !won){
     won=true; stats.won++; stats.streak++; stats.bestStreak=Math.max(stats.bestStreak,stats.streak);
     const bonus=time>30? Math.round(700000/time):0; score+=bonus;
     if(!stats.bestTime||time<stats.bestTime) stats.bestTime=time; stats.bestScore=Math.max(stats.bestScore,score);
     lsSet('stats',stats); lsSet('game',null); updInfo(); snd.win();
+    newMedals=checkMedals();
     setTimeout(()=>startFx(bonus),500);
   }
 }
@@ -245,7 +292,7 @@ function findHint(){
   return null;
 }
 function hint(){
-  const h=findHint(); clearHint();
+  const h=findHint(); clearHint(); if(!won) gHint=true;
   if(!h){ toast('Keine Züge mehr – versuche Rückgängig oder Neues Spiel'); snd.bad(); return; }
   if(h.stock){ toast('Karte vom Stapel ziehen (Stapel anklicken oder Leertaste)'); stockSlot.style.boxShadow='0 0 0 4px #ffe060,0 0 22px 6px rgba(255,224,96,.9)'; if(stock.length) stock[stock.length-1].el.classList.add('hint'); setTimeout(clearHint,1400); return; }
   h.from.forEach(c=>c.el.classList.add('hint')); if(h.toCard) h.toCard.el.classList.add('hint'); if(h.to) h.to.style.boxShadow='0 0 0 4px #ffe060,0 0 22px 6px rgba(255,224,96,.9)';
@@ -296,7 +343,7 @@ board.addEventListener('pointerup',e=>{
 board.addEventListener('contextmenu',e=>{ e.preventDefault(); if(!won&&!dealing&&autoAllFound()) toast('Karten auf die Ablagestapel gelegt'); });
 
 // ---------- przyciski i klawisze ----------
-function undo(){ if(!history.length||won||dealing) return; restore(history.pop()); moves++; score=Math.max(0,score-5); updInfo(); save(); snd.place(); }
+function undo(){ if(!history.length||won||dealing) return; gUndo=true; restore(history.pop()); moves++; score=Math.max(0,score-5); updInfo(); save(); snd.place(); }
 $('bNew').onclick=()=>{ ac(); newGame(); };
 $('bUndo').onclick=undo; $('bHint').onclick=hint; $('bAuto').onclick=autoFinish;
 $('bFull').onclick=toggleFull;
@@ -322,6 +369,14 @@ $('bStats').onclick=()=>{ const pct=stats.played?Math.round(stats.won/stats.play
   showMsg(`<h2>Statistik</h2><table><tr><td>Gespielte Spiele</td><td>${stats.played}</td></tr><tr><td>Gewonnen</td><td>${stats.won} (${pct}%)</td></tr><tr><td>Beste Zeit</td><td>${fmtT(stats.bestTime)}</td></tr><tr><td>Beste Punktzahl</td><td>${stats.bestScore}</td></tr><tr><td>Siegesserie</td><td>${stats.streak} (Rekord ${stats.bestStreak})</td></tr></table>
   <div class="row"><button class="btn" id="mReset">Zurücksetzen</button><button class="btn gold" id="mOk">OK</button></div>`);
   $('mOk').onclick=hideMsg; $('mReset').onclick=()=>{ if(confirm('Statistik zurücksetzen?')){ Object.assign(stats,{played:0,won:0,bestTime:0,bestScore:0,streak:0,bestStreak:0}); lsSet('stats',stats); $('bStats').click(); } }; };
+function showMedals(){
+  const n=MEDALS.filter(m=>medals[m[0]]).length;
+  showMsg(`<h2>🏅 Medaillen</h2><p>${n} von ${MEDALS.length} gesammelt</p><div class="mgrid">${MEDALS.map(m=>{ const got=medals[m[0]];
+    return `<div class="md ${got?'got':''}"><span>${m[1]}</span><b>${m[2]}</b><i>${m[3]}</i>${got?`<em>${got}</em>`:''}</div>`; }).join('')}</div>
+    <div class="row"><button class="btn gold" id="mOk">OK</button></div>`);
+  $('mOk').onclick=()=>{ if(won&&lastBonus!=null) showWin(lastBonus); else hideMsg(); };
+}
+$('bMed').onclick=showMedals;
 $('bOpt').onclick=()=>{
   const o=(name,val,label)=>`<button class="btn ${opt[name]===val?'on':''}" data-o="${name}" data-v='${JSON.stringify(val)}'>${label}</button>`;
   showMsg(`<h2>Einstellungen</h2>
@@ -358,18 +413,20 @@ function startFx(bonus){
   loop();
 }
 function stopFx(){ fxRun=false; cancelAnimationFrame(fxRAF); fx.style.display='none'; fg.clearRect(0,0,BW,BH); cards.forEach(c=>c.el.style.visibility=''); }
-function showWin(bonus){
+let lastBonus=null;
+function showWin(bonus){ lastBonus=bonus;
   showMsg(`<h2>🏆 Gewonnen!</h2><p>Zeit: <b>${fmtT(time)}</b> · Züge: <b>${moves}</b></p><p>Zeitbonus: <b>+${bonus}</b></p><p style="font-size:22px;margin-top:8px">Punkte: <b style="color:#ffe08a">${score}</b></p>
-    <p style="opacity:.8">Gewonnen: ${stats.won} von ${stats.played} · Serie: ${stats.streak}</p><div class="row"><button class="btn gold" id="mNew">Neues Spiel</button></div>`);
+    <p style="opacity:.8">Gewonnen: ${stats.won} von ${stats.played} · Serie: ${stats.streak}</p>${newMedals.length?`<div class="newm"><p>Neue Medaille${newMedals.length>1?'n':''}!</p>${newMedals.map(m=>`<div class="nm"><span>${m[1]}</span><b>${m[2]}</b><i>${m[3]}</i></div>`).join('')}</div>`:''}<div class="row">${newMedals.length?'<button class="btn" id="mMed">🏅 Alle Medaillen</button>':''}<button class="btn gold" id="mNew">Neues Spiel</button></div>`);
+  if(newMedals.length){ snd.found(); $('mMed').onclick=showMedals; }
   $('mNew').onclick=()=>newGame(false);
 }
 
 // ---------- start: wznów zapisaną grę albo rozdaj nową ----------
 const saved=lsGet('game',null);
 cards.forEach(face);
-if(saved && saved.st && saved.draw){ opt.draw=saved.draw; curDraw=saved.draw; restore(saved.st); time=saved.time||0; started=!!saved.started; updInfo(); toast('Unvollendetes Spiel geladen'); }
+if(saved && saved.st && saved.draw){ opt.draw=saved.draw; curDraw=saved.draw; restore(saved.st); time=saved.time||0; started=!!saved.started; gUndo=!!saved.gUndo; gHint=!!saved.gHint; updInfo(); toast('Unvollendetes Spiel geladen'); }
 else newGame(false);
-window.T={get tab(){return tab;}, get found(){return found;}, get stock(){return stock;}, get waste(){return waste;}, cards, moveCards, pileOf, canAuto, autoFinish, newGame, get won(){return won;}, drawStock, findHint, layout, setFound(){ // test: ustaw prawie wygraną
+window.T={medals, MEDALS, get tab(){return tab;}, get found(){return found;}, get stock(){return stock;}, get waste(){return waste;}, cards, moveCards, pileOf, canAuto, autoFinish, newGame, get won(){return won;}, drawStock, findHint, layout, setFound(){ // test: ustaw prawie wygraną
   stock=[]; waste=[]; found=[[],[],[],[]]; tab=[[],[],[],[],[],[],[]]; cards.forEach(c=>{ c.up=true; face(c); if(c.r<=12) found[c.s].push(c); else tab[c.s].push(c); }); for(const f of found) f.sort((a,b)=>a.r-b.r); started=true; dealing=false; layout(); } };
 
 </script>
