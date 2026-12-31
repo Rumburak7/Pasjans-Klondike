@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pasjans Klondike</title>
+<title>Solitär Klondike</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;user-select:none;background:#0b2a17}
@@ -55,22 +55,22 @@ body.felt-red{--f1:#9a2f3a;--f2:#651a24;--f3:#3a0d14}
 </head>
 <body class="felt-green">
 <div id="wrap"><div id="board">
-  <div id="deco"><img class="dm" id="dTop" style="left:452px;top:74px;width:190px"><img class="dm" id="dBot" style="left:320px;bottom:16px;width:760px">
+  <div id="deco"><img class="dm" id="dTop" style="left:452px;top:104px;width:190px"><img class="dm" id="dBot" style="left:320px;bottom:16px;width:760px">
    <div class="fr"></div><div class="gem" style="top:59px"></div><div class="gem" style="bottom:4px"></div>
    <img id="cTL" style="left:2px;top:64px;width:150px"><img id="cTR" style="right:2px;top:64px;width:150px"><img id="cBL" style="left:2px;bottom:10px;width:150px"><img id="cBR" style="right:2px;bottom:10px;width:150px"></div>
   <div class="bar">
-    <h1>♠ Pasjans</h1>
-    <button class="btn gold" id="bNew" title="Nowa gra (N)">Nowa gra</button>
-    <button class="btn" id="bUndo" title="Cofnij (Strg+Z)">↶ Cofnij</button>
-    <button class="btn" id="bHint" title="Podpowiedź (H)">💡 Podpowiedź</button>
-    <button class="btn" id="bAuto" title="Dokończ automatycznie" style="display:none">✓ Dokończ</button>
-    <button class="btn" id="bOpt">⚙ Ustawienia</button>
-    <button class="btn" id="bStats">📊 Statystyki</button>
-    <button class="btn" id="bFull" title="Pełny ekran (F)">⛶</button>
-    <div class="info"><span>Czas <b id="iTime">0:00</b></span><span>Ruchy <b id="iMoves">0</b></span><span>Wynik <b id="iScore">0</b></span></div>
+    <h1>♠ Solitär</h1>
+    <button class="btn gold" id="bNew" title="Neues Spiel (N)">Neues Spiel</button>
+    <button class="btn" id="bUndo" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
+    <button class="btn" id="bHint" title="Tipp (H)">💡 Tipp</button>
+    <button class="btn" id="bAuto" title="Automatisch beenden" style="display:none">✓ Fertigstellen</button>
+    <button class="btn" id="bOpt">⚙ Einstellungen</button>
+    <button class="btn" id="bStats">📊 Statistik</button>
+    <button class="btn" id="bFull" title="Vollbild (F)">⛶</button>
+    <div class="info"><span>Zeit <b id="iTime">0:00</b></span><span>Züge <b id="iMoves">0</b></span><span>Punkte <b id="iScore">0</b></span></div>
   </div>
   <canvas id="fx" width="1400" height="880"></canvas>
-  <div id="sig">autor Adam Bryks 2026 · v1.01</div>
+  <div id="sig">autor Adam Bryks 2026 · v1.02</div>
 </div></div>
 <div id="msg"></div>
 <div id="toast"></div>
@@ -86,7 +86,7 @@ const DECO={tl:'data:image/webp;base64,UklGRlAwAABXRUJQVlA4WAoAAAAQAAAAxwAAkwAAQ
 // ================= PASJANS KLONDIKE — autor Adam Bryks 2026 =================
 const VERSION='v1.00';
 const CW=124, CH=154, BW=1400, BH=880;
-const COLX=i=>88+i*186, TOPY=88, TABY=272, DOWN_OFF=16, UP_OFF=32, MAXY=862;
+const COLX=i=>88+i*186, TOPY=120, TABY=304, DOWN_OFF=16, UP_OFF=32, MAXY=862;
 const SUITS=['h','d','c','s'], SUITCH=['♥','♦','♣','♠'];
 const board=document.getElementById('board');
 const $=id=>document.getElementById(id);
@@ -246,8 +246,8 @@ function findHint(){
 }
 function hint(){
   const h=findHint(); clearHint();
-  if(!h){ toast('Brak ruchów – spróbuj Cofnij albo Nowa gra'); snd.bad(); return; }
-  if(h.stock){ toast('Dobierz kartę ze stosu (kliknij talię lub Spacja)'); stockSlot.style.boxShadow='0 0 0 4px #ffe060,0 0 22px 6px rgba(255,224,96,.9)'; if(stock.length) stock[stock.length-1].el.classList.add('hint'); setTimeout(clearHint,1400); return; }
+  if(!h){ toast('Keine Züge mehr – versuche Rückgängig oder Neues Spiel'); snd.bad(); return; }
+  if(h.stock){ toast('Karte vom Stapel ziehen (Stapel anklicken oder Leertaste)'); stockSlot.style.boxShadow='0 0 0 4px #ffe060,0 0 22px 6px rgba(255,224,96,.9)'; if(stock.length) stock[stock.length-1].el.classList.add('hint'); setTimeout(clearHint,1400); return; }
   h.from.forEach(c=>c.el.classList.add('hint')); if(h.toCard) h.toCard.el.classList.add('hint'); if(h.to) h.to.style.boxShadow='0 0 0 4px #ffe060,0 0 22px 6px rgba(255,224,96,.9)';
   setTimeout(clearHint,1400);
 }
@@ -293,7 +293,7 @@ board.addEventListener('pointerup',e=>{
   if(best && bestA>CW*CH*0.08){ moveCards(d.list,d.from,best.k,best.i); }
   else { snd.bad(); layout(); }
 });
-board.addEventListener('contextmenu',e=>{ e.preventDefault(); if(!won&&!dealing&&autoAllFound()) toast('Przeniesiono karty na fundamenty'); });
+board.addEventListener('contextmenu',e=>{ e.preventDefault(); if(!won&&!dealing&&autoAllFound()) toast('Karten auf die Ablagestapel gelegt'); });
 
 // ---------- przyciski i klawisze ----------
 function undo(){ if(!history.length||won||dealing) return; restore(history.pop()); moves++; score=Math.max(0,score-5); updInfo(); save(); snd.place(); }
@@ -310,7 +310,7 @@ addEventListener('keydown',e=>{
   else if(k==='n') newGame();
   else if(k==='f') toggleFull();
   else if(k===' '){ e.preventDefault(); drawStock(); }
-  else if(k==='a') { if(canAuto()) autoFinish(); else if(autoAllFound()) toast('Przeniesiono karty na fundamenty'); }
+  else if(k==='a') { if(canAuto()) autoFinish(); else if(autoAllFound()) toast('Karten auf die Ablagestapel gelegt'); }
 });
 
 // ---------- okna ----------
@@ -319,19 +319,19 @@ function hideMsg(){ $('msg').style.display='none'; }
 let toastT=null; function toast(t){ const e=$('toast'); e.textContent=t; e.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>e.style.opacity=0,2200); }
 function fmtT(s){ return s? `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}` : '–'; }
 $('bStats').onclick=()=>{ const pct=stats.played?Math.round(stats.won/stats.played*100):0;
-  showMsg(`<h2>Statystyki</h2><table><tr><td>Rozegrane gry</td><td>${stats.played}</td></tr><tr><td>Wygrane</td><td>${stats.won} (${pct}%)</td></tr><tr><td>Najlepszy czas</td><td>${fmtT(stats.bestTime)}</td></tr><tr><td>Najlepszy wynik</td><td>${stats.bestScore}</td></tr><tr><td>Seria wygranych</td><td>${stats.streak} (rekord ${stats.bestStreak})</td></tr></table>
-  <div class="row"><button class="btn" id="mReset">Wyzeruj</button><button class="btn gold" id="mOk">OK</button></div>`);
-  $('mOk').onclick=hideMsg; $('mReset').onclick=()=>{ if(confirm('Wyzerować statystyki?')){ Object.assign(stats,{played:0,won:0,bestTime:0,bestScore:0,streak:0,bestStreak:0}); lsSet('stats',stats); $('bStats').click(); } }; };
+  showMsg(`<h2>Statistik</h2><table><tr><td>Gespielte Spiele</td><td>${stats.played}</td></tr><tr><td>Gewonnen</td><td>${stats.won} (${pct}%)</td></tr><tr><td>Beste Zeit</td><td>${fmtT(stats.bestTime)}</td></tr><tr><td>Beste Punktzahl</td><td>${stats.bestScore}</td></tr><tr><td>Siegesserie</td><td>${stats.streak} (Rekord ${stats.bestStreak})</td></tr></table>
+  <div class="row"><button class="btn" id="mReset">Zurücksetzen</button><button class="btn gold" id="mOk">OK</button></div>`);
+  $('mOk').onclick=hideMsg; $('mReset').onclick=()=>{ if(confirm('Statistik zurücksetzen?')){ Object.assign(stats,{played:0,won:0,bestTime:0,bestScore:0,streak:0,bestStreak:0}); lsSet('stats',stats); $('bStats').click(); } }; };
 $('bOpt').onclick=()=>{
   const o=(name,val,label)=>`<button class="btn ${opt[name]===val?'on':''}" data-o="${name}" data-v='${JSON.stringify(val)}'>${label}</button>`;
-  showMsg(`<h2>Ustawienia</h2>
-    <p>Dobieranie ze stosu:</p><div class="opt">${o('draw',1,'Po 1 karcie (łatwiej)')}${o('draw',3,'Po 3 karty (trudniej)')}</div>
-    <p>Kolor stołu:</p><div class="opt">${o('felt','green','Zielony')}${o('felt','blue','Niebieski')}${o('felt','red','Bordowy')}</div>
-    <p>Dźwięk:</p><div class="opt">${o('sound',true,'Włączony')}${o('sound',false,'Wyłączony')}</div>
-    <p style="font-size:14px;opacity:.75;margin-top:10px">Zmiana dobierania działa od następnej nowej gry.</p>
+  showMsg(`<h2>Einstellungen</h2>
+    <p>Karten ziehen:</p><div class="opt">${o('draw',1,'1 Karte (leichter)')}${o('draw',3,'3 Karten (schwerer)')}</div>
+    <p>Tischfarbe:</p><div class="opt">${o('felt','green','Grün')}${o('felt','blue','Blau')}${o('felt','red','Weinrot')}</div>
+    <p>Ton:</p><div class="opt">${o('sound',true,'Ein')}${o('sound',false,'Aus')}</div>
+    <p style="font-size:14px;opacity:.75;margin-top:10px">Die Änderung beim Ziehen gilt ab dem nächsten neuen Spiel.</p>
     <div class="row"><button class="btn gold" id="mOk">OK</button></div>`);
   $('msg').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ opt[b.dataset.o]=JSON.parse(b.dataset.v); lsSet('opt',opt); document.body.className='felt-'+opt.felt; $('bOpt').click(); });
-  $('mOk').onclick=()=>{ hideMsg(); if(opt.draw!==curDraw && confirm('Zacząć nową grę z nowym dobieraniem?')){ curDraw=opt.draw; newGame(); } };
+  $('mOk').onclick=()=>{ hideMsg(); if(opt.draw!==curDraw && confirm('Neues Spiel mit der neuen Einstellung beginnen?')){ curDraw=opt.draw; newGame(); } };
 };
 let curDraw=opt.draw;
 
@@ -359,15 +359,15 @@ function startFx(bonus){
 }
 function stopFx(){ fxRun=false; cancelAnimationFrame(fxRAF); fx.style.display='none'; fg.clearRect(0,0,BW,BH); cards.forEach(c=>c.el.style.visibility=''); }
 function showWin(bonus){
-  showMsg(`<h2>🏆 Wygrana!</h2><p>Czas: <b>${fmtT(time)}</b> · Ruchy: <b>${moves}</b></p><p>Premia za czas: <b>+${bonus}</b></p><p style="font-size:22px;margin-top:8px">Wynik: <b style="color:#ffe08a">${score}</b></p>
-    <p style="opacity:.8">Wygrane: ${stats.won} z ${stats.played} · seria: ${stats.streak}</p><div class="row"><button class="btn gold" id="mNew">Nowa gra</button></div>`);
+  showMsg(`<h2>🏆 Gewonnen!</h2><p>Zeit: <b>${fmtT(time)}</b> · Züge: <b>${moves}</b></p><p>Zeitbonus: <b>+${bonus}</b></p><p style="font-size:22px;margin-top:8px">Punkte: <b style="color:#ffe08a">${score}</b></p>
+    <p style="opacity:.8">Gewonnen: ${stats.won} von ${stats.played} · Serie: ${stats.streak}</p><div class="row"><button class="btn gold" id="mNew">Neues Spiel</button></div>`);
   $('mNew').onclick=()=>newGame(false);
 }
 
 // ---------- start: wznów zapisaną grę albo rozdaj nową ----------
 const saved=lsGet('game',null);
 cards.forEach(face);
-if(saved && saved.st && saved.draw){ opt.draw=saved.draw; curDraw=saved.draw; restore(saved.st); time=saved.time||0; started=!!saved.started; updInfo(); toast('Wczytano niedokończoną grę'); }
+if(saved && saved.st && saved.draw){ opt.draw=saved.draw; curDraw=saved.draw; restore(saved.st); time=saved.time||0; started=!!saved.started; updInfo(); toast('Unvollendetes Spiel geladen'); }
 else newGame(false);
 window.T={get tab(){return tab;}, get found(){return found;}, get stock(){return stock;}, get waste(){return waste;}, cards, moveCards, pileOf, canAuto, autoFinish, newGame, get won(){return won;}, drawStock, findHint, layout, setFound(){ // test: ustaw prawie wygraną
   stock=[]; waste=[]; found=[[],[],[],[]]; tab=[[],[],[],[],[],[],[]]; cards.forEach(c=>{ c.up=true; face(c); if(c.r<=12) found[c.s].push(c); else tab[c.s].push(c); }); for(const f of found) f.sort((a,b)=>a.r-b.r); started=true; dealing=false; layout(); } };
